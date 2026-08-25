@@ -1,0 +1,11 @@
+{
+  "appId": "au.com.ness.aegis",
+  "appName": "Aegis",
+  "webDir": "www",
+  "backgroundColor": "#0a0b0e",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a0b0e",
+    "allowsLinkPreview": false
+  }
+}
