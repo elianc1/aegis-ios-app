@@ -8,6 +8,9 @@ workflows:
     environment:
       groups:
         - app_store_credentials
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: au.com.ness.aegis
       vars:
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_PROJECT: "ios/App/App.xcodeproj"
@@ -23,18 +26,6 @@ workflows:
         - pattern: main
           include: true
     scripts:
-      - name: Initialize keychain
-        script: |
-          keychain initialize
-
-      - name: Fetch certificates & provisioning profiles
-        script: |
-          openssl genrsa -out cert_key 2048
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --certificate-key=@file:cert_key
-          keychain add-certificates
-
       - name: Install npm dependencies
         script: npm install
 
