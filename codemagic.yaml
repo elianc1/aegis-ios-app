@@ -28,8 +28,19 @@ workflows:
 
       - name: Generate RSA key & fetch signing profiles
         script: |
-          # Automatically generates an RSA private key on the build server
           openssl genrsa -out cert_key 2048
+          
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@file:cert_key \
+            --create
+            
+          keychain add-certificates
+          
+          # Explicitly target your project file and apply app-store profiles
+          xcode-project use-profiles \
+            --project ios/App/App.xcodeproj \
+            --archive-method=app-store
           
           # Uses that key to create the distribution certificate & provisioning profile
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
