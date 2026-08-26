@@ -7,10 +7,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       groups:
-        - app_store_credentials # Imports your 3 App Store Connect API variables from the UI
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: au.com.ness.aegis
+        - app_store_credentials
       vars:
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
@@ -25,12 +22,21 @@ workflows:
         - pattern: main
           include: true
     scripts:
-      - name: Fetch signing profiles & certificates
+      - name: Initialize keychain
         script: |
+          keychain initialize
+
+      - name: Generate RSA key & fetch signing profiles
+        script: |
+          # Automatically generates an RSA private key on the build server
+          openssl genrsa -out cert_key 2048
+          
+          # Uses that key to create the distribution certificate & provisioning profile
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --certificate-key=@file:cert_key \
             --create
+            
           keychain add-certificates
           xcode-project use-profiles
 
@@ -39,14 +45,12 @@ workflows:
 
       - name: Add + sync the iOS platform
         script: |
-          # The ios/ folder isn't committed to the repo (it's generated),
-          # so create it fresh on every build, then sync the web content in.
           if [ ! -d "ios" ]; then
             npx cap add ios
           fi
           npx cap sync ios
 
-      - name: Generate app icon from resources/icon.png
+      - name: Generate app icon
         script: |
           npx @capacitor/assets generate --ios --iconBackgroundColor '#0a0b0e' || true
 
@@ -69,10 +73,10 @@ workflows:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
 
-publishing:
-  app_store_connect:
-    api_key: $APP_STORE_CONNECT_PRIVATE_KEY
-    key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
-    issuer_id: $APP_STORE_CONNECT_ISSUER_ID
-    submit_to_testflight: true
-    beta_groups: []
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        submit_to_testflight: true
+        beta_groups: []
