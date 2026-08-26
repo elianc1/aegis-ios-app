@@ -56,7 +56,11 @@ workflows:
 
       - name: Install CocoaPods dependencies
         script: |
-          cd ios/App && pod install
+          if [ -f "ios/App/App/Podfile" ]; then
+            cd ios/App/App && pod install
+          elif [ -f "ios/App/Podfile" ]; then
+            cd ios/App && pod install
+          fi
 
       - name: Increment build number
         script: |
