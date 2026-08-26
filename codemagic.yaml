@@ -1,28 +1,13 @@
 ## Codemagic build config for the Aegis Capacitor app.
-##
-## This is a reference starting point based on Codemagic's standard
-## Capacitor + App Store Connect API key recipe. When you connect this repo
-## in the Codemagic dashboard, it can also generate an equivalent config for
-## you automatically via its "Capacitor" project wizard — if the wizard's
-## version differs from this file, prefer whichever one actually builds;
-## Codemagic's exact CLI tool flags do shift between releases.
-##
-## One-time setup this file assumes you've already done in the Codemagic
-## dashboard (see README.md for the full walkthrough):
-##   1. An "App Store Connect" integration named exactly "appstore" (Team
-##      settings -> Integrations -> App Store Connect), built from an API
-##      key you generate in App Store Connect (Users and Access ->
-##      Integrations -> App Store Connect API).
-##   2. The app added in Codemagic, pointed at this repo.
 
 workflows:
   ios-capacitor-testflight:
     name: Aegis iOS (Capacitor) - TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
-    integrations:
-      app_store_connect: appstore
     environment:
+      groups:
+        - app_store_credentials # Imports your 3 App Store Connect API variables from the UI
       ios_signing:
         distribution_type: app_store
         bundle_identifier: au.com.ness.aegis
@@ -40,6 +25,14 @@ workflows:
         - pattern: main
           include: true
     scripts:
+      - name: Fetch signing profiles & certificates
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+
       - name: Install npm dependencies
         script: npm install
 
@@ -60,10 +53,6 @@ workflows:
         script: |
           cd ios/App && pod install
 
-      - name: Set up code signing certificates and provisioning profiles
-        script: |
-          xcode-project use-profiles
-
       - name: Increment build number
         script: |
           LATEST=$(app-store-connect get-latest-app-store-build-number "$BUNDLE_ID" || echo 0)
@@ -83,6 +72,4 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        # Flip to true once you're ready for testers outside your own
-        # Apple Developer team — it queues Apple's brief Beta App Review.
         beta_groups: []
