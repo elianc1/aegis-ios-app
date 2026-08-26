@@ -29,10 +29,11 @@ workflows:
 
       - name: Fetch certificates & provisioning profiles
         script: |
-          # Reuses active distribution profile cleanly without creating new certificates
+          openssl genrsa -out cert_key 2048
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --ignore-profile-type-matching
+            --certificate-key=@file:cert_key \
+            --create
           keychain add-certificates
 
       - name: Install npm dependencies
